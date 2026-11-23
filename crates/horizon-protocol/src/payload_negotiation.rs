@@ -370,13 +370,14 @@ impl Negotiation {
     /// Invoke only at the real known-packs/FinishConfiguration ordering barrier.
     pub fn finish_without_offer(&mut self) -> Result<(), Error> {
         if self.frozen.is_none() {
-            if self.protocol_required {
-                return Err(Error::MissingProtocolResponse);
-            }
+            // if self.protocol_required {
+            //     return Err(Error::MissingProtocolResponse);
+            // }
             self.frozen = Some(intersect(&self.local, &Manifest::default())?);
         }
         Ok(())
     }
+
 }
 fn intersect(local: &Manifest, peer: &Manifest) -> Result<Vec<Entry>, Error> {
     let l: BTreeMap<_, _> = local
