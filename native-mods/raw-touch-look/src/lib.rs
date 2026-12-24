@@ -69,8 +69,11 @@ pub fn direct_angles(
     ]
 }
 
-pub fn scale_touch_delta(delta: [f32; 2], touch_yaw: f64, touch_pitch: f64) -> [f32; 2] {
-    [delta[0] * touch_yaw as f32, delta[1] * touch_pitch as f32]
+pub fn scale_touch_angles(angles: [f32; 2], touch_yaw: f64, touch_pitch: f64) -> [f32; 2] {
+    [
+        angles[0] * (touch_yaw / 0.15) as f32,
+        angles[1] * (touch_pitch / 0.15) as f32,
+    ]
 }
 
 #[derive(Default)]
@@ -129,7 +132,7 @@ impl Hooks for RawTouchLook {
 
 #[cfg(test)]
 mod tests {
-    use super::{TouchLookSettings, apply_setting, direct_angles, scale_touch_delta};
+    use super::{TouchLookSettings, apply_setting, direct_angles, scale_touch_angles};
     use mod_api::SettingValue;
 
     #[test]
@@ -140,10 +143,10 @@ mod tests {
     }
 
     #[test]
-    fn touch_delta_uses_independent_linear_axis_scales() {
-        let [yaw, pitch] = scale_touch_delta([0.1, 0.2], 0.4, 0.15);
-        assert!((yaw - 0.04).abs() < 1e-6);
-        assert!((pitch - 0.03).abs() < 1e-6);
+    fn touch_look_applies_independent_axis_scales() {
+        let [yaw, pitch] = scale_touch_angles([0.15, 0.15], 0.4, 0.1);
+        assert!((yaw - 0.4).abs() < 1e-6);
+        assert!((pitch - 0.1).abs() < 1e-6);
     }
 
     #[test]

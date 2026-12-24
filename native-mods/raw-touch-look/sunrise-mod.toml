@@ -14,25 +14,32 @@ sunrise = "e8f7d1528fd3384287110e52b62f770e0bae0df6"
 [[native.mixin]]
 id = "touch_scope_begin"
 target = "sunrise_client::game::mobile_controls::Game<'_>::mobile_touch"
-kind = "HEAD"
+kind = "BEFORE_CALL"
+selector = "sunrise_client::android_controls::camera_delta_with_mouse"
+require = 1
+ordinal = 0
 helper = "src/mixins/touch_scope_begin.rs"
 bindings = [{ name = "game", ty = "&mut Game<'_>", value = "&mut *self" }]
 
 [[native.mixin]]
-id = "touch_scope_end"
+id = "linearize_touch_delta"
 target = "sunrise_client::game::mobile_controls::Game<'_>::mobile_touch"
-kind = "RETURN"
-helper = "src/mixins/touch_scope_end.rs"
-bindings = [{ name = "value", ty = "()", value = "$value" }]
-
-[[native.mixin]]
-id = "linear_touch_args"
-target = "sunrise_client::game::mobile_controls::Game<'_>::mobile_touch"
-kind = "MODIFY_ARGS"
+kind = "AFTER_CALL"
 selector = "sunrise_client::android_controls::camera_delta_with_mouse"
 require = 1
+ordinal = 0
 result = "[f32; 2]"
-helper = "src/mixins/linear_touch_args.rs"
+helper = "src/mixins/linearize_touch_delta.rs"
 bindings = [
-    { name = "args", ty = "([f32; 2], u32, u32, &sunrise_client::android_controls::Settings, f32, bool, bool, f32)", value = "$args" },
+    { name = "value", ty = "&mut [f32; 2]", value = "$result_mut" },
 ]
+
+[[native.mixin]]
+id = "touch_scope_end"
+target = "sunrise_client::game::mobile_controls::Game<'_>::mobile_touch"
+kind = "AFTER_CALL"
+selector = "self.apply_mouse_look"
+require = 1
+ordinal = 0
+result = "()"
+helper = "src/mixins/touch_scope_end.rs"
