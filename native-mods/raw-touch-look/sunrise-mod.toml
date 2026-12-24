@@ -10,7 +10,6 @@ capabilities = ["registries"]
 [native]
 game = "26.3"
 sunrise = "e8f7d1528fd3384287110e52b62f770e0bae0df6"
-mixins = "0d6b103c70633d8fd9443d8d0acd3aadaacedb06"
 
 [[native.mixin]]
 id = "touch_scope_begin"
