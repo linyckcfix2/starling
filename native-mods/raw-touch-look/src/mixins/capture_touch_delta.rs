@@ -1,9 +1,9 @@
 fn capture_touch_delta(
-    game: &mut Game<'_>,
+    game: &mut crate::game::ClientGame<'_>,
     delta: [f32; 2],
     width: u32,
     height: u32,
-    settings: &horizon_client::android_controls::Settings,
+    settings: &sunrise_client::android_controls::Settings,
     mouse_sensitivity: f32,
     invert_x: bool,
     invert_y: bool,
@@ -12,7 +12,7 @@ fn capture_touch_delta(
         [f32; 2],
         u32,
         u32,
-        &horizon_client::android_controls::Settings,
+        &sunrise_client::android_controls::Settings,
         f32,
         bool,
         bool,
@@ -21,12 +21,11 @@ fn capture_touch_delta(
 ) -> [f32; 2] {
     let raw_settings = mod_raw_touch_look::settings();
     if !raw_settings.enabled
-        || game.screen != Screen::Playing
+        || game.client.screen != Screen::Playing
         || game.player.is_none()
         || game.pad_in_menu()
-        || game.studio.flying()
-        || game.mobile.ui.floating_menu
-        || game.mobile.ui.virtual_mouse
+        || game.client.mobile.ui.floating_menu
+        || game.client.mobile.ui.virtual_mouse
     {
         return operation(
             delta,
@@ -40,7 +39,7 @@ fn capture_touch_delta(
         );
     }
 
-    let angles = mod_raw_touch_look::direct_angles(
+    let [yaw, pitch] = mod_raw_touch_look::direct_angles(
         delta,
         width,
         height,
@@ -49,6 +48,19 @@ fn capture_touch_delta(
         invert_x,
         invert_y || settings.invert_y,
     );
-    mod_raw_touch_look::accumulate(game as *mut _ as usize, angles);
-    [0.0, 0.0]
+    let angles = [yaw as f32, pitch as f32];
+    if angles.iter().all(|angle| angle.is_finite()) {
+        angles
+    } else {
+        operation(
+            delta,
+            width,
+            height,
+            settings,
+            mouse_sensitivity,
+            invert_x,
+            invert_y,
+            zoom_scale,
+        )
+    }
 }

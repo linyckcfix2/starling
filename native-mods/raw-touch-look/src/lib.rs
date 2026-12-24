@@ -1,5 +1,5 @@
-use mod_api::{ClientHost, ClientTickPreEvent, Hooks, Registrar, RegistrationContext, SettingSpec};
-use std::sync::{LazyLock, Mutex, RwLock};
+use mod_api::{Hooks, Host, Registrar, RegistrationContext, SettingSpec, SettingValue};
+use std::sync::{LazyLock, RwLock};
 
 #[derive(Clone, Copy)]
 pub struct TouchLookSettings {
@@ -20,15 +20,22 @@ impl Default for TouchLookSettings {
 
 static SETTINGS: LazyLock<RwLock<TouchLookSettings>> =
     LazyLock::new(|| RwLock::new(TouchLookSettings::default()));
-static FRAME_DELTAS: LazyLock<Mutex<std::collections::HashMap<usize, [f64; 2]>>> =
-    LazyLock::new(|| Mutex::new(std::collections::HashMap::new()));
-
 pub fn settings() -> TouchLookSettings {
     *SETTINGS.read().expect("raw touch look settings lock")
 }
 
-fn update_settings(settings: TouchLookSettings) {
-    *SETTINGS.write().expect("raw touch look settings lock") = settings;
+fn update_setting(key: &str, value: SettingValue) {
+    let mut settings = SETTINGS.write().expect("raw touch look settings lock");
+    apply_setting(&mut settings, key, value);
+}
+
+fn apply_setting(settings: &mut TouchLookSettings, key: &str, value: SettingValue) {
+    match (key, value) {
+        ("enabled", SettingValue::Toggle(enabled)) => settings.enabled = enabled,
+        ("touch_yaw", SettingValue::Range(touch_yaw)) => settings.touch_yaw = touch_yaw,
+        ("touch_pitch", SettingValue::Range(touch_pitch)) => settings.touch_pitch = touch_pitch,
+        _ => {}
+    }
 }
 
 pub fn direct_angles(
@@ -48,34 +55,10 @@ pub fn direct_angles(
     ]
 }
 
-pub fn accumulate(game: usize, angles: [f64; 2]) {
-    if !angles[0].is_finite() || !angles[1].is_finite() {
-        return;
-    }
-    let mut deltas = FRAME_DELTAS
-        .lock()
-        .expect("raw touch look frame buffer lock");
-    let pending = deltas.entry(game).or_default();
-    pending[0] += angles[0];
-    pending[1] += angles[1];
-}
-
-pub fn take(game: usize) -> [f64; 2] {
-    FRAME_DELTAS
-        .lock()
-        .expect("raw touch look frame buffer lock")
-        .remove(&game)
-        .unwrap_or([0.0, 0.0])
-}
-
-pub fn clamped_pitch_delta(current_pitch: f64, delta: f64) -> f64 {
-    (current_pitch + delta).clamp(-90.0, 90.0) - current_pitch
-}
-
 #[derive(Default)]
 struct RawTouchLook;
 
-#[mod_api::horizon_mod]
+#[mod_api::sunrise_mod]
 impl Hooks for RawTouchLook {
     fn register(&self, registrar: &mut dyn Registrar, _: &RegistrationContext) {
         registrar
@@ -112,24 +95,17 @@ impl Hooks for RawTouchLook {
             .expect("register raw touch pitch setting");
     }
 
-    fn client_tick_pre(&self, host: &mut dyn ClientHost, _: &mut ClientTickPreEvent) {
-        update_settings(TouchLookSettings {
-            enabled: host
-                .setting_bool("enabled")
-                .expect("raw touch look enabled setting was registered"),
-            touch_yaw: host
-                .setting_f64("touch_yaw")
-                .expect("raw touch yaw setting was registered"),
-            touch_pitch: host
-                .setting_f64("touch_pitch")
-                .expect("raw touch pitch setting was registered"),
-        });
+    fn setting_changed(&self, _: &dyn Host, mod_id: &str, key: &str, value: SettingValue) {
+        if mod_id == "raw_touch_look" {
+            update_setting(key, value);
+        }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{accumulate, clamped_pitch_delta, direct_angles, take};
+    use super::{TouchLookSettings, apply_setting, direct_angles};
+    use mod_api::SettingValue;
 
     #[test]
     fn direct_angles_scale_physical_pixels_linearly_and_honor_inversion() {
@@ -139,20 +115,14 @@ mod tests {
     }
 
     #[test]
-    fn frame_buffer_accumulates_by_game_and_drains_after_reading() {
-        accumulate(0x101, [3.0, -4.0]);
-        accumulate(0x101, [2.0, 1.0]);
-        accumulate(0x202, [9.0, 9.0]);
+    fn setting_updates_are_applied_by_key_and_kind() {
+        let mut settings = TouchLookSettings::default();
+        apply_setting(&mut settings, "enabled", SettingValue::Toggle(false));
+        apply_setting(&mut settings, "touch_yaw", SettingValue::Range(0.37));
+        apply_setting(&mut settings, "touch_pitch", SettingValue::Range(0.22));
 
-        assert_eq!(take(0x101), [5.0, -3.0]);
-        assert_eq!(take(0x101), [0.0, 0.0]);
-        assert_eq!(take(0x202), [9.0, 9.0]);
-    }
-
-    #[test]
-    fn pitch_delta_never_moves_the_view_past_vertical() {
-        assert_eq!(clamped_pitch_delta(85.0, 20.0), 5.0);
-        assert_eq!(clamped_pitch_delta(-89.0, -10.0), -1.0);
-        assert_eq!(clamped_pitch_delta(0.0, 20.0), 20.0);
+        assert!(!settings.enabled);
+        assert_eq!(settings.touch_yaw, 0.37);
+        assert_eq!(settings.touch_pitch, 0.22);
     }
 }

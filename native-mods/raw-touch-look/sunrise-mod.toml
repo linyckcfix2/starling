@@ -1,0 +1,30 @@
+id = "raw_touch_look"
+name = "Raw Touch Look"
+version = "0.1.0"
+description = "Direct touch-to-angle camera movement for Android."
+authors = []
+side = "client"
+
+[native]
+game = "26.3"
+sunrise = "e8f7d1528fd3384287110e52b62f770e0bae0df6"
+
+[[native.mixin]]
+id = "capture_touch_delta"
+target = "sunrise_client_gameplay::game::starling::mobile_controls::crate::game::ClientGame<'_>::mobile_touch"
+kind = "WRAP_OPERATION"
+selector = "sunrise_client::android_controls::camera_delta_with_mouse"
+require = 1
+helper = "src/mixins/capture_touch_delta.rs"
+bindings = [
+    { name = "game", ty = "&mut crate::game::ClientGame<'_>", value = "&mut *self" },
+    { name = "delta", ty = "[f32; 2]", value = "$arg0" },
+    { name = "width", ty = "u32", value = "$arg1" },
+    { name = "height", ty = "u32", value = "$arg2" },
+    { name = "settings", ty = "&sunrise_client::android_controls::Settings", value = "$arg3" },
+    { name = "mouse_sensitivity", ty = "f32", value = "$arg4" },
+    { name = "invert_x", ty = "bool", value = "$arg5" },
+    { name = "invert_y", ty = "bool", value = "$arg6" },
+    { name = "zoom_scale", ty = "f32", value = "$arg7" },
+    { name = "operation", ty = "impl FnOnce([f32; 2], u32, u32, &sunrise_client::android_controls::Settings, f32, bool, bool, f32) -> [f32; 2]", value = "$operation" },
+]
