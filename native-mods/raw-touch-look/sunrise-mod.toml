@@ -4,27 +4,36 @@ version = "0.1.0"
 description = "Direct touch-to-angle camera movement for Android."
 authors = []
 side = "client"
+api = "0.2"
+capabilities = ["registries"]
 
 [native]
 game = "26.3"
 sunrise = "e8f7d1528fd3384287110e52b62f770e0bae0df6"
+mixins = "0d6b103c70633d8fd9443d8d0acd3aadaacedb06"
 
 [[native.mixin]]
-id = "capture_touch_delta"
-target = "sunrise_client_gameplay::game::starling::mobile_controls::crate::game::ClientGame<'_>::mobile_touch"
-kind = "WRAP_OPERATION"
+id = "touch_scope_begin"
+target = "sunrise_client::game::mobile_controls::Game<'_>::mobile_touch"
+kind = "HEAD"
+helper = "src/mixins/touch_scope_begin.rs"
+bindings = [{ name = "game", ty = "&mut Game<'_>", value = "&mut *self" }]
+
+[[native.mixin]]
+id = "touch_scope_end"
+target = "sunrise_client::game::mobile_controls::Game<'_>::mobile_touch"
+kind = "RETURN"
+helper = "src/mixins/touch_scope_end.rs"
+bindings = [{ name = "value", ty = "()", value = "$value" }]
+
+[[native.mixin]]
+id = "linear_touch_args"
+target = "sunrise_client::game::mobile_controls::Game<'_>::mobile_touch"
+kind = "MODIFY_ARGS"
 selector = "sunrise_client::android_controls::camera_delta_with_mouse"
 require = 1
-helper = "src/mixins/capture_touch_delta.rs"
+result = "[f32; 2]"
+helper = "src/mixins/linear_touch_args.rs"
 bindings = [
-    { name = "game", ty = "&mut crate::game::ClientGame<'_>", value = "&mut *self" },
-    { name = "delta", ty = "[f32; 2]", value = "$arg0" },
-    { name = "width", ty = "u32", value = "$arg1" },
-    { name = "height", ty = "u32", value = "$arg2" },
-    { name = "settings", ty = "&sunrise_client::android_controls::Settings", value = "$arg3" },
-    { name = "mouse_sensitivity", ty = "f32", value = "$arg4" },
-    { name = "invert_x", ty = "bool", value = "$arg5" },
-    { name = "invert_y", ty = "bool", value = "$arg6" },
-    { name = "zoom_scale", ty = "f32", value = "$arg7" },
-    { name = "operation", ty = "impl FnOnce([f32; 2], u32, u32, &sunrise_client::android_controls::Settings, f32, bool, bool, f32) -> [f32; 2]", value = "$operation" },
+    { name = "args", ty = "([f32; 2], u32, u32, &sunrise_client::android_controls::Settings, f32, bool, bool, f32)", value = "$args" },
 ]

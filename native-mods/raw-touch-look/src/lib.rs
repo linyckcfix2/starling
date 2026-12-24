@@ -1,4 +1,8 @@
-use mod_api::{Hooks, Host, Registrar, RegistrationContext, SettingSpec, SettingValue};
+use mod_api::{
+    CalculatePlayerTurnEvent, ClientHost, Hooks, Host, Registrar, RegistrationContext, SettingSpec,
+    SettingValue,
+};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, RwLock};
 
 #[derive(Clone, Copy)]
@@ -20,8 +24,18 @@ impl Default for TouchLookSettings {
 
 static SETTINGS: LazyLock<RwLock<TouchLookSettings>> =
     LazyLock::new(|| RwLock::new(TouchLookSettings::default()));
+static TOUCH_LOOK_ACTIVE: AtomicBool = AtomicBool::new(false);
+
 pub fn settings() -> TouchLookSettings {
     *SETTINGS.read().expect("raw touch look settings lock")
+}
+
+pub fn set_touch_look_active(active: bool) {
+    TOUCH_LOOK_ACTIVE.store(active, Ordering::Release);
+}
+
+pub fn touch_look_active() -> bool {
+    TOUCH_LOOK_ACTIVE.load(Ordering::Acquire)
 }
 
 fn update_setting(key: &str, value: SettingValue) {
@@ -53,6 +67,10 @@ pub fn direct_angles(
         f64::from(delta[0]) * f64::from(width.max(1)) * touch_yaw * x_sign,
         f64::from(delta[1]) * f64::from(height.max(1)) * touch_pitch * y_sign,
     ]
+}
+
+pub fn scale_touch_delta(delta: [f32; 2], touch_yaw: f64, touch_pitch: f64) -> [f32; 2] {
+    [delta[0] * touch_yaw as f32, delta[1] * touch_pitch as f32]
 }
 
 #[derive(Default)]
@@ -100,11 +118,18 @@ impl Hooks for RawTouchLook {
             update_setting(key, value);
         }
     }
+
+    fn calculate_player_turn(&self, _: &dyn ClientHost, event: &mut CalculatePlayerTurnEvent) {
+        if touch_look_active() {
+            event.sensitivity = 0.5;
+            event.cinematic = false;
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{TouchLookSettings, apply_setting, direct_angles};
+    use super::{TouchLookSettings, apply_setting, direct_angles, scale_touch_delta};
     use mod_api::SettingValue;
 
     #[test]
@@ -112,6 +137,13 @@ mod tests {
         let [yaw, pitch] = direct_angles([0.1, 0.2], 1000, 500, 0.5, 0.25, false, true);
         assert!((yaw - 50.0).abs() < 1e-6);
         assert!((pitch + 25.0).abs() < 1e-6);
+    }
+
+    #[test]
+    fn touch_delta_uses_independent_linear_axis_scales() {
+        let [yaw, pitch] = scale_touch_delta([0.1, 0.2], 0.4, 0.15);
+        assert!((yaw - 0.04).abs() < 1e-6);
+        assert!((pitch - 0.03).abs() < 1e-6);
     }
 
     #[test]
