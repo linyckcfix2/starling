@@ -1,0 +1,8 @@
+{
+  "setting.raw_touch_look.enabled": "Raw Touch Look",
+  "setting.raw_touch_look.enabled.tooltip": "Use direct finger movement for camera look, bypassing mouse sensitivity and smoothing.",
+  "setting.raw_touch_look.touch_yaw": "Touch yaw",
+  "setting.raw_touch_look.touch_yaw.tooltip": "Yaw rotation in degrees per physical pixel moved.",
+  "setting.raw_touch_look.touch_pitch": "Touch pitch",
+  "setting.raw_touch_look.touch_pitch.tooltip": "Pitch rotation in degrees per physical pixel moved."
+}

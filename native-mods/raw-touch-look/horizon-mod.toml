@@ -1,0 +1,42 @@
+id = "raw_touch_look"
+name = "Raw Touch Look"
+version = "0.1.0"
+description = "Direct touch-to-angle camera movement for Android."
+authors = []
+api = "0.2"
+side = "client"
+capabilities = ["registries"]
+
+[native]
+game = "26.3"
+horizon = "691b61ad61379eff649e7a16cffb88387f180cc4"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"
+
+[[native.mixin]]
+id = "capture_touch_delta"
+target = "horizon_client::game::mobile_controls::Game<'_>::mobile_touch"
+kind = "WRAP_OPERATION"
+selector = "horizon_client::android_controls::camera_delta_with_mouse"
+require = 1
+helper = "src/mixins/capture_touch_delta.rs"
+bindings = [
+    { name = "game", ty = "&mut Game<'_>", value = "&mut *self" },
+    { name = "delta", ty = "[f32; 2]", value = "$arg0" },
+    { name = "width", ty = "u32", value = "$arg1" },
+    { name = "height", ty = "u32", value = "$arg2" },
+    { name = "settings", ty = "&horizon_client::android_controls::Settings", value = "$arg3" },
+    { name = "mouse_sensitivity", ty = "f32", value = "$arg4" },
+    { name = "invert_x", ty = "bool", value = "$arg5" },
+    { name = "invert_y", ty = "bool", value = "$arg6" },
+    { name = "zoom_scale", ty = "f32", value = "$arg7" },
+    { name = "operation", ty = "impl FnOnce([f32; 2], u32, u32, &horizon_client::android_controls::Settings, f32, bool, bool, f32) -> [f32; 2]", value = "$operation" },
+]
+
+[[native.mixin]]
+id = "apply_touch_delta"
+target = "horizon_client::game::pointer_capture::Game<'_>::apply_mouse_look"
+kind = "HEAD"
+helper = "src/mixins/apply_touch_delta.rs"
+bindings = [
+    { name = "game", ty = "&mut Game<'_>", value = "&mut *self" },
+]
